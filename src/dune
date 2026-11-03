@@ -5,4 +5,4 @@
    ppx_typed_fields.typed_field_map ppx_typed_fields.typed_fields_lib
    ppx_typed_fields.typed_variants_lib uri)
  (preprocess
-  (pps ppx_jane js_of_ocaml-ppx)))
+  (pps ppx_jane -compare-require-explicit-locality)))

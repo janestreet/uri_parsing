@@ -1,4 +1,4 @@
-open! Core
+open! Ppx_helpers.Base_lite
 open Ppxlib
 
 let flag name context = Attribute.declare_flag [%string "uri_parsing.%{name}"] context

@@ -2,4 +2,4 @@
  (name ppx_uri_parsing_doc)
  (libraries core ppx_uri_parsing_lib uri_parsing)
  (preprocess
-  (pps ppx_jane ppx_uri_parsing)))
+  (pps ppx_jane ppx_uri_parsing -compare-require-explicit-locality)))

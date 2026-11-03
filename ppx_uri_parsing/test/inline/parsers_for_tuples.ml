@@ -29,7 +29,7 @@ module%test [@name "parser_for_tuple2"] _ = struct
         let module Module_private_for_ppx_uri_parsing = struct
           module Typed_field =
             Typed_fields_lib.S_of_S2
-              (Typed_field_of_tuple2)
+              (Typed_field_of_tuple2.Shallow)
               (struct
                 type nonrec t = _'a
               end)
@@ -107,7 +107,7 @@ module%test [@name "parser_for_tuple3"] _ = struct
         let module Module_private_for_ppx_uri_parsing = struct
           module Typed_field =
             Typed_fields_lib.S_of_S3
-              (Typed_field_of_tuple3)
+              (Typed_field_of_tuple3.Shallow)
               (struct
                 type nonrec t = _'a
               end)
@@ -193,7 +193,7 @@ module%test [@name "parser_for_tuple4"] _ = struct
         let module Module_private_for_ppx_uri_parsing = struct
           module Typed_field =
             Typed_fields_lib.S_of_S4
-              (Typed_field_of_tuple4)
+              (Typed_field_of_tuple4.Shallow)
               (struct
                 type nonrec t = _'a
               end)
@@ -287,7 +287,7 @@ module%test [@name "parser_for_tuple5"] _ = struct
         let module Module_private_for_ppx_uri_parsing = struct
           module Typed_field =
             Typed_fields_lib.S_of_S5
-              (Typed_field_of_tuple5)
+              (Typed_field_of_tuple5.Shallow)
               (struct
                 type nonrec t = _'a
               end)

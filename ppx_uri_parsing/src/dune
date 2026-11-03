@@ -5,4 +5,5 @@
  (kind ppx_rewriter)
  (ppx_runtime_libraries uri_parsing.ppx_uri_parsing_lib)
  (preprocess
-  (pps ppx_jane)))
+  (pps ppx_jane -compare-require-explicit-locality
+    -dont-apply=assert,bench,debug_assert,expect_test,here,inline-test,log,module_timer)))

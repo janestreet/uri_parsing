@@ -2253,7 +2253,7 @@ module Parser = struct
             ~inferred_name_from_parent
             prev
         in
-        (match [%equal: Url_shape.t list] new_ prev with
+        (match [%compare.equal: Url_shape.t list] new_ prev with
          | true -> new_
          | false -> new_ @ prev)
     in
