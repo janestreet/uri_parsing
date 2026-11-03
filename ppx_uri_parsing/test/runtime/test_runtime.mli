@@ -94,3 +94,26 @@ end
 module Parser_functor : sig
   type t [@@deriving uri_parsing]
 end
+
+module Subproduct_tuple : sig
+  type t =
+    { a : int
+    ; pair : int * string
+    }
+  [@@deriving uri_parsing]
+end
+
+module Subproduct_record : sig
+  type t =
+    { first : int
+    ; nested : Record.t
+    }
+  [@@deriving uri_parsing]
+end
+
+module Subvariant : sig
+  type t =
+    | Plain of int
+    | Nested of Variant.t
+  [@@deriving uri_parsing]
+end

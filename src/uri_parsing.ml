@@ -25,7 +25,7 @@ module Path_pattern = struct
     { pattern : [ `Ignore | `Match of string ] list
     ; needed_match : [ `Prefix | `All ]
     }
-  [@@deriving sexp, compare]
+  [@@deriving sexp, compare ~localize]
 
   let needed_match_ord = function
     | `All -> 1
@@ -241,7 +241,7 @@ module Components = struct
     ; query : string list String.Map.t
     ; fragment : string option [@sexp.option]
     }
-  [@@deriving sexp, equal]
+  [@@deriving sexp, equal ~localize]
 
   let empty = { path = []; query = String.Map.empty; fragment = None }
 
@@ -495,7 +495,7 @@ module Parser = struct
         [ `Prefix of [ `Ignore | `Match of string ] list
         | `Remaining_path of [ `Ignore | `Match of string ] list
         ]
-      [@@deriving sexp_of, equal]
+      [@@deriving sexp_of, equal ~localize]
     end
 
     val find_next_declared_path_pattern : 'a T.t -> Match_pattern.t option
@@ -517,7 +517,7 @@ module Parser = struct
         [ `Prefix of [ `Ignore | `Match of string ] list
         | `Remaining_path of [ `Ignore | `Match of string ] list
         ]
-      [@@deriving sexp_of, equal]
+      [@@deriving sexp_of, equal ~localize]
     end
 
     let find_next_declared_path_pattern : type a. a T.t -> Match_pattern.t option =
@@ -574,13 +574,13 @@ module Parser = struct
               ([ `Ignore | `Match of string ] list
               * [ `Continue | `Stop_prefix | `Stop_remaining_path ])
                 option
-            [@@deriving sexp_of, equal]
+            [@@deriving sexp_of, equal ~localize]
           end
           in
           let equivalent a b =
             match a, b with
             | (Some (_, `Continue) | None), (Some (_, `Continue) | None) -> true
-            | _, _ -> [%equal: T.t] a b
+            | _, _ -> ([%equal: T.t] [@mode local]) a b
           in
           (match equivalent new_next_path prev_next_path with
            | true -> ()
@@ -2020,7 +2020,7 @@ module Parser = struct
       { key : string
       ; value : string
       }
-    [@@deriving compare, sexp]
+    [@@deriving compare ~localize, sexp]
 
     let to_string t =
       match t.value with
@@ -2036,7 +2036,7 @@ module Parser = struct
         ; query : Query_tag.t list
         ; fragment : string option
         }
-      [@@deriving compare, sexp]
+      [@@deriving compare ~localize, sexp]
     end
 
     include T
@@ -2253,7 +2253,7 @@ module Parser = struct
             ~inferred_name_from_parent
             prev
         in
-        (match [%equal: Url_shape.t list] new_ prev with
+        (match ([%compare.equal: Url_shape.t list] [@mode local]) new_ prev with
          | true -> new_
          | false -> new_ @ prev)
     in
@@ -2498,7 +2498,7 @@ module Parser = struct
           M.identifier_for_variant v)
       in
       let duplicate_identifiers =
-        List.find_all_dups ~compare:[%compare: string] all_identifiers
+        List.find_all_dups ~compare:([%compare: string] [@mode local]) all_identifiers
       in
       (match duplicate_identifiers with
        | [] -> ()
@@ -2553,7 +2553,7 @@ module Parser = struct
       check_that_there_are_sane_new_parsers prev;
       let new_ = Variant.find_next_declared_path_pattern new_
       and prev = Variant.find_next_declared_path_pattern prev in
-      (match [%equal: Variant.Match_pattern.t option] new_ prev with
+      (match ([%equal: Variant.Match_pattern.t option] [@mode local]) new_ prev with
        | true -> ()
        | false ->
          raise_s

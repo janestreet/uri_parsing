@@ -1,4 +1,4 @@
-open Core
+open Ppx_helpers.Base_lite
 open Ppxlib
 
 let map_loc { txt; loc } ~f = { txt = f txt; loc }
@@ -86,7 +86,7 @@ module Structure = struct
         ~default:Capitalization.Kebab_case
     in
     name
-    |> String.substr_replace_all ~pattern:"'" ~with_:""
+    |> String.filter ~f:(fun char -> not (Char.equal char '\''))
     |> Capitalization.apply_to_snake_case capitalize
   ;;
 
@@ -177,16 +177,18 @@ module Structure = struct
         [%e acc]])
   ;;
 
-  (* just [Typed_field%{of_suffix}]/[Typed_variant%{of_suffix}] without any type
-     parameters, or
-     [Typed_fields_lib.S_of_S1 (Typed_field%{of_suffix}) (struct type nonrec t = a end)],
+  (* just [Typed_field%{of_suffix}.Shallow]/[Typed_variant%{of_suffix}.Shallow] without
+     any type parameters, or
+     [Typed_fields_lib.S_of_S1 (Typed_field%{of_suffix}.Shallow) (struct type nonrec t = a end)],
      etc. with type parameters. based off of ppx metaquot expansion *)
   let typed_module ~loc ~typed_field_or_variant ~type_param_names ~of_suffix : module_expr
     =
     let base =
       Ast_helper.Mod.ident
         ~loc
-        { txt = Lident [%string "%{typed_field_or_variant}%{of_suffix}"]; loc }
+        { txt = Ldot (Lident [%string "%{typed_field_or_variant}%{of_suffix}"], "Shallow")
+        ; loc
+        }
     in
     if List.length type_param_names = 0
     then base
@@ -288,15 +290,7 @@ module Structure = struct
      disturbed. It shouldn't be possible to have meaningful attributes erased here except
      in really strange cases like
      [type t = ([ `Foo of (bool[@sexp.bool]) ][@uri_parsing.sexpable])]. *)
-  let erase_attributes core_type =
-    let attribute_eraser =
-      object
-        inherit Ast_traverse.map
-        method! attributes _attrs = []
-      end
-    in
-    attribute_eraser#core_type core_type
-  ;;
+  let erase_attributes = Ppx_helpers.strip_attributes#core_type
 
   (* converts e.g. all ['a] to [_'a] *)
   let convert_type_variables core_type =
@@ -521,6 +515,23 @@ module Structure = struct
                   ~default:[%e default])])
   ;;
 
+  let has_attribute_named attrs ~names =
+    List.exists attrs ~f:(fun (attr : attribute) ->
+      List.exists names ~f:(fun name -> String.equal name attr.attr_name.txt))
+  ;;
+
+  let label_is_subproduct (label : label_declaration) =
+    has_attribute_named
+      (label.pld_attributes @ label.pld_type.ptyp_attributes)
+      ~names:[ "typed_fields.subproduct"; "subproduct" ]
+  ;;
+
+  let constructor_is_subvariant (constructor : constructor_declaration) =
+    has_attribute_named
+      constructor.pcd_attributes
+      ~names:[ "typed_variants.subvariant"; "subvariant" ]
+  ;;
+
   (* We want core_type attributes to be specifiable on the field/constructor level, so
      that we can write e.g. [{ a : int [@default 0] }] instead of
      [{ a : (int[@default 0]) }]. *)
@@ -604,16 +615,21 @@ module Structure = struct
             [%expr Uri_parsing.Parser.with_prefix ([%e route] : string list) [%e parser]]
           | None -> parser
         in
+        (* [Shallow] wraps subproduct fields in a singleton, so their constructor takes an
+           extra [T] argument (e.g. [Pair T] instead of [Pair]). *)
+        let constructor_arg =
+          if label_is_subproduct label then Some [%pat? T] else None
+        in
         case
           ~lhs:
             (ppat_construct
                (map_loc label.pld_name ~f:(fun name -> Lident (String.capitalize name)))
-               None)
+               constructor_arg)
           ~guard:None
           ~rhs)
     in
-    Ppxlib_jane.Ast_builder.Default.coalesce_fun_arity
-      (Ast_builder.Default.pexp_function ~loc cases)
+    Ast_builder.Default.coalesce_arity
+      (Ast_builder.Default.pexp_function_cases ~loc cases)
   ;;
 
   let parser_for_constructor_args constructor : expression =
@@ -710,29 +726,37 @@ module Structure = struct
               "ppx_uri_parsing: [@uri_parsing.index] and [@uri_parsing.route] are not \
                compatible"
         in
+        (* [Shallow] wraps subvariant constructors in a singleton, so they take an extra
+           [T] argument (e.g. [Solid T] instead of [Solid]). *)
+        let constructor_arg =
+          if constructor_is_subvariant constructor then Some [%pat? T] else None
+        in
         Ast_builder.Default.case
           ~lhs:
             (Ast_helper.Pat.construct
                ~loc
                (map_loc constructor.pcd_name ~f:(fun name ->
                   Lident (String.capitalize name)))
-               None)
+               constructor_arg)
           ~guard:None
           ~rhs)
     in
-    Ppxlib_jane.Ast_builder.Default.coalesce_fun_arity
-      (Ast_builder.Default.pexp_function ~loc cases)
+    Ast_builder.Default.coalesce_arity
+      (Ast_builder.Default.pexp_function_cases ~loc cases)
   ;;
 
   (* based off of the expansion of [%expr [ A; B ]] *)
   let path_order_constructors ~loc ~labels : expression =
     List.fold_right labels ~init:[%expr []] ~f:(fun label acc ->
+      (* As in [parser_for_field_cases], subproduct fields need the extra singleton [T]
+         argument when referenced through the [Shallow] module. *)
+      let constructor_arg = if label_is_subproduct label then Some [%expr T] else None in
       [%expr
         [%e
           Ast_helper.Exp.construct
             ~loc
             (map_loc label.pld_name ~f:(fun name -> Lident (String.capitalize name)))
-            None]
+            constructor_arg]
         :: [%e acc]])
   ;;
 
@@ -745,7 +769,7 @@ module Structure = struct
     let type_constraint = [%type: (_, _) Derived_parser.t] in
     let parser_pattern = ppat_var (with_loc [%string "parser%{for_suffix}"] ~loc) in
     let body =
-      Ppxlib_jane.Ast_builder.Default.coalesce_fun_arity
+      Ast_builder.Default.coalesce_arity
         (pexp_fun
            (Labelled "parse_from")
            None
@@ -774,10 +798,7 @@ module Structure = struct
         ; pexp_attributes = []
         }
       in
-      [%stri
-        let [%p parser_pattern] =
-          [%e Ppxlib_jane.Ast_builder.Default.coalesce_fun_arity fn]
-        ;;]
+      [%stri let [%p parser_pattern] = [%e Ast_builder.Default.coalesce_arity fn]]
   ;;
 
   let parser ~loc ~for_suffix =
@@ -838,7 +859,7 @@ module Structure = struct
 
               let parser_for_variant
                 : type variant_argument_type.
-                  variant_argument_type Typed_variant.t
+                  variant_argument_type Typed_variant.t @ local
                   -> variant_argument_type Uri_parsing.Parser.t
                 =
                 [%e parser_for_variant_cases ~loc ~constructors ~capitalize]
@@ -868,7 +889,7 @@ module Structure = struct
 
               let parser_for_field
                 : type field_argument_type.
-                  field_argument_type Typed_field.t
+                  field_argument_type Typed_field.t @ local
                   -> field_argument_type Uri_parsing.Parser.t
                 =
                 [%e parser_for_field_cases ~loc ~labels ~capitalize]

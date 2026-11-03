@@ -550,3 +550,77 @@ module Parser_functor = struct
       |}]
   ;;
 end
+
+(* A record field annotated with [@typed_fields.subproduct] makes the derived
+   [Typed_field] module expose that field at "full depth". [uri_parsing] derives against
+   the [Shallow] module so that the field is still treated as a single value, producing
+   the same parser as if the annotation were absent. *)
+module Subproduct_tuple = struct
+  type t =
+    { a : int
+    ; pair : (int * string[@typed_fields.subproduct])
+    }
+  [@@deriving typed_fields, uri_parsing]
+
+  let%expect_test _ =
+    Uri_parsing.Parser.check_ok_and_print_urls_or_errors parser;
+    [%expect
+      {|
+      URL parser looks good!
+      ┌─────────────────────────────────────────────────┐
+      │ All urls                                        │
+      ├─────────────────────────────────────────────────┤
+      │ /?a=<int>&pair.first=<int>&pair.second=<string> │
+      └─────────────────────────────────────────────────┘
+      |}]
+  ;;
+end
+
+(* The subproduct's type can itself be another type that derives [typed_fields] (and here
+   [uri_parsing]). *)
+module Subproduct_record = struct
+  type t =
+    { first : int
+    ; nested : (Record.t[@typed_fields.subproduct])
+    }
+  [@@deriving typed_fields, uri_parsing]
+
+  let%expect_test _ =
+    Uri_parsing.Parser.check_ok_and_print_urls_or_errors parser;
+    [%expect
+      {|
+      URL parser looks good!
+      ┌────────────────────────────────────────────────┐
+      │ All urls                                       │
+      ├────────────────────────────────────────────────┤
+      │ /?first=<int>&nested.a=<int>&nested.b=<string> │
+      └────────────────────────────────────────────────┘
+      |}]
+  ;;
+end
+
+(* Likewise, a variant constructor annotated with [@typed_variants.subvariant] is parsed
+   as a single value via the [Shallow] module. *)
+module Subvariant = struct
+  type t =
+    | Plain of int
+    | Nested of Variant.t [@typed_variants.subvariant]
+  [@@deriving typed_variants, uri_parsing]
+
+  let%expect_test _ =
+    Uri_parsing.Parser.check_ok_and_print_urls_or_errors parser;
+    [%expect
+      {|
+      URL parser looks good!
+      ┌─────────────────────────────────────────────────┐
+      │ All urls                                        │
+      ├─────────────────────────────────────────────────┤
+      │ /nested/different_name?value=<optional<string>> │
+      │ /nested/no-payload                              │
+      │ /nested/something-else/<string>/<bool>          │
+      │ /nested?value=<int>                             │
+      │ /plain/<int>                                    │
+      └─────────────────────────────────────────────────┘
+      |}]
+  ;;
+end

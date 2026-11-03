@@ -18,7 +18,7 @@ module Simple_record = struct
       let parser : (_, _) Derived_parser.t =
         fun ~parse_from ~namespace ->
         let module Module_private_for_ppx_uri_parsing = struct
-          module Typed_field = Typed_field
+          module Typed_field = Typed_field.Shallow
 
           let parse_from =
             match parse_from with
@@ -30,7 +30,7 @@ module Simple_record = struct
 
           let parser_for_field
             : type field_argument_type.
-              field_argument_type Typed_field.t
+              field_argument_type Typed_field.t @ local
               -> field_argument_type Uri_parsing.Parser.t
             = function
             | A -> Derived_parser.to_parser parser_for_int ~parse_from ~namespace:[ "a" ]
@@ -96,7 +96,7 @@ module Record_with_type_parameters = struct
         let module Module_private_for_ppx_uri_parsing = struct
           module Typed_field =
             Typed_fields_lib.S_of_S2
-              (Typed_field)
+              (Typed_field.Shallow)
               (struct
                 type nonrec t = _'a
               end)
@@ -114,7 +114,7 @@ module Record_with_type_parameters = struct
 
           let parser_for_field
             : type field_argument_type.
-              field_argument_type Typed_field.t
+              field_argument_type Typed_field.t @ local
               -> field_argument_type Uri_parsing.Parser.t
             = function
             | A -> Derived_parser.to_parser parser_for_'a ~parse_from ~namespace:[ "a" ]
@@ -142,7 +142,7 @@ module Record_with_type_parameters = struct
   [@@@ppxlib.inline.end]
 end
 
-module%test [@name "Simple variant"] _ = struct
+module Simple_variant = struct
   type t =
     | A of int
     | B of string
@@ -160,7 +160,7 @@ module%test [@name "Simple variant"] _ = struct
         fun ~parse_from ~namespace ->
         let module Module_private_for_ppx_uri_parsing = struct
           module Typed_variant_anonymous_records = struct end
-          module Typed_variant = Typed_variant
+          module Typed_variant = Typed_variant.Shallow
 
           let parse_from =
             match parse_from with
@@ -172,7 +172,7 @@ module%test [@name "Simple variant"] _ = struct
 
           let parser_for_variant
             : type variant_argument_type.
-              variant_argument_type Typed_variant.t
+              variant_argument_type Typed_variant.t @ local
               -> variant_argument_type Uri_parsing.Parser.t
             = function
             | A ->
@@ -239,7 +239,7 @@ module%test [@name "Variant with type parameters"] _ = struct
 
           module Typed_variant =
             Typed_variants_lib.S_of_S2
-              (Typed_variant)
+              (Typed_variant.Shallow)
               (struct
                 type nonrec t = _'a
               end)
@@ -257,7 +257,7 @@ module%test [@name "Variant with type parameters"] _ = struct
 
           let parser_for_variant
             : type variant_argument_type.
-              variant_argument_type Typed_variant.t
+              variant_argument_type Typed_variant.t @ local
               -> variant_argument_type Uri_parsing.Parser.t
             = function
             | A ->
@@ -349,7 +349,7 @@ module%test [@name "Inline record"] _ = struct
             [@@deriving typed_fields, uri_parsing]
           end
 
-          module Typed_variant = Typed_variant
+          module Typed_variant = Typed_variant.Shallow
 
           let parse_from =
             match parse_from with
@@ -361,7 +361,7 @@ module%test [@name "Inline record"] _ = struct
 
           let parser_for_variant
             : type variant_argument_type.
-              variant_argument_type Typed_variant.t
+              variant_argument_type Typed_variant.t @ local
               -> variant_argument_type Uri_parsing.Parser.t
             = function
             | T ->
@@ -425,7 +425,7 @@ module%test [@name "Sexpable"] _ = struct
         fun ~parse_from ~namespace ->
         let module Module_private_for_ppx_uri_parsing = struct
           module Typed_variant_anonymous_records = struct end
-          module Typed_variant = Typed_variant
+          module Typed_variant = Typed_variant.Shallow
 
           let parse_from =
             match parse_from with
@@ -437,7 +437,7 @@ module%test [@name "Sexpable"] _ = struct
 
           let parser_for_variant
             : type variant_argument_type.
-              variant_argument_type Typed_variant.t
+              variant_argument_type Typed_variant.t @ local
               -> variant_argument_type Uri_parsing.Parser.t
             = function
             | Simple ->
@@ -532,7 +532,7 @@ module%test [@name "Stringable"] _ = struct
         fun ~parse_from ~namespace ->
         let module Module_private_for_ppx_uri_parsing = struct
           module Typed_variant_anonymous_records = struct end
-          module Typed_variant = Typed_variant
+          module Typed_variant = Typed_variant.Shallow
 
           let parse_from =
             match parse_from with
@@ -544,7 +544,7 @@ module%test [@name "Stringable"] _ = struct
 
           let parser_for_variant
             : type variant_argument_type.
-              variant_argument_type Typed_variant.t
+              variant_argument_type Typed_variant.t @ local
               -> variant_argument_type Uri_parsing.Parser.t
             = function
             | Simple ->
@@ -627,7 +627,7 @@ module%test [@name "Binable"] _ = struct
         fun ~parse_from ~namespace ->
         let module Module_private_for_ppx_uri_parsing = struct
           module Typed_variant_anonymous_records = struct end
-          module Typed_variant = Typed_variant
+          module Typed_variant = Typed_variant.Shallow
 
           let parse_from =
             match parse_from with
@@ -639,7 +639,7 @@ module%test [@name "Binable"] _ = struct
 
           let parser_for_variant
             : type variant_argument_type.
-              variant_argument_type Typed_variant.t
+              variant_argument_type Typed_variant.t @ local
               -> variant_argument_type Uri_parsing.Parser.t
             = function
             | Simple ->
@@ -736,7 +736,7 @@ module%test [@name "Query & path"] _ = struct
         fun ~parse_from ~namespace ->
         let module Module_private_for_ppx_uri_parsing = struct
           module Typed_variant_anonymous_records = struct end
-          module Typed_variant = Typed_variant
+          module Typed_variant = Typed_variant.Shallow
 
           let parse_from =
             match parse_from with
@@ -748,7 +748,7 @@ module%test [@name "Query & path"] _ = struct
 
           let parser_for_variant
             : type variant_argument_type.
-              variant_argument_type Typed_variant.t
+              variant_argument_type Typed_variant.t @ local
               -> variant_argument_type Uri_parsing.Parser.t
             = function
             | A ->
@@ -810,7 +810,7 @@ module%test [@name "Routes"] _ = struct
         fun ~parse_from ~namespace ->
         let module Module_private_for_ppx_uri_parsing = struct
           module Typed_variant_anonymous_records = struct end
-          module Typed_variant = Typed_variant
+          module Typed_variant = Typed_variant.Shallow
 
           let parse_from =
             match parse_from with
@@ -822,7 +822,7 @@ module%test [@name "Routes"] _ = struct
 
           let parser_for_variant
             : type variant_argument_type.
-              variant_argument_type Typed_variant.t
+              variant_argument_type Typed_variant.t @ local
               -> variant_argument_type Uri_parsing.Parser.t
             = function
             | A ->
@@ -883,7 +883,7 @@ module%test [@name "Defaults & flags"] _ = struct
       let parser : (_, _) Derived_parser.t =
         fun ~parse_from ~namespace ->
         let module Module_private_for_ppx_uri_parsing = struct
-          module Typed_field = Typed_field
+          module Typed_field = Typed_field.Shallow
 
           let parse_from =
             match parse_from with
@@ -895,7 +895,7 @@ module%test [@name "Defaults & flags"] _ = struct
 
           let parser_for_field
             : type field_argument_type.
-              field_argument_type Typed_field.t
+              field_argument_type Typed_field.t @ local
               -> field_argument_type Uri_parsing.Parser.t
             = function
             | A -> Derived_parser.to_parser parser_for_bool ~parse_from ~namespace:[ "a" ]
@@ -982,7 +982,7 @@ module%test [@name "Keep namespace"] _ = struct
         fun ~parse_from ~namespace ->
         let module Module_private_for_ppx_uri_parsing = struct
           module Typed_variant_anonymous_records = struct end
-          module Typed_variant = Typed_variant
+          module Typed_variant = Typed_variant.Shallow
 
           let parse_from =
             match parse_from with
@@ -994,7 +994,7 @@ module%test [@name "Keep namespace"] _ = struct
 
           let parser_for_variant
             : type variant_argument_type.
-              variant_argument_type Typed_variant.t
+              variant_argument_type Typed_variant.t @ local
               -> variant_argument_type Uri_parsing.Parser.t
             = function
             | A ->
@@ -1054,7 +1054,7 @@ module%test [@name "Skip namespace"] _ = struct
       let parser : (_, _) Derived_parser.t =
         fun ~parse_from ~namespace ->
         let module Module_private_for_ppx_uri_parsing = struct
-          module Typed_field = Typed_field
+          module Typed_field = Typed_field.Shallow
 
           let parse_from =
             match parse_from with
@@ -1066,7 +1066,7 @@ module%test [@name "Skip namespace"] _ = struct
 
           let parser_for_field
             : type field_argument_type.
-              field_argument_type Typed_field.t
+              field_argument_type Typed_field.t @ local
               -> field_argument_type Uri_parsing.Parser.t
             = function
             | A -> Derived_parser.to_parser parser_for_int ~parse_from ~namespace:[ "a" ]
@@ -1139,7 +1139,7 @@ module%test [@name "Custom parser"] _ = struct
 
           module Typed_variant =
             Typed_variants_lib.S_of_S1
-              (Typed_variant)
+              (Typed_variant.Shallow)
               (struct
                 type nonrec t = _'a
               end)
@@ -1154,7 +1154,7 @@ module%test [@name "Custom parser"] _ = struct
 
           let parser_for_variant
             : type variant_argument_type.
-              variant_argument_type Typed_variant.t
+              variant_argument_type Typed_variant.t @ local
               -> variant_argument_type Uri_parsing.Parser.t
             = function
             | Foo ->
@@ -1203,7 +1203,7 @@ module%test [@name "Fragment"] _ = struct
       let parser : (_, _) Derived_parser.t =
         fun ~parse_from ~namespace ->
         let module Module_private_for_ppx_uri_parsing = struct
-          module Typed_field = Typed_field
+          module Typed_field = Typed_field.Shallow
 
           let parse_from =
             match parse_from with
@@ -1215,7 +1215,7 @@ module%test [@name "Fragment"] _ = struct
 
           let parser_for_field
             : type field_argument_type.
-              field_argument_type Typed_field.t
+              field_argument_type Typed_field.t @ local
               -> field_argument_type Uri_parsing.Parser.t
             = function
             | A ->
@@ -1260,6 +1260,165 @@ module%test [@name "Fragment"] _ = struct
         in
         Parser_with_kind.Parser
           (Uri_parsing.Parser.Record.make
+             ~namespace
+             (module Module_private_for_ppx_uri_parsing))
+      ;;
+
+      let _ = parser
+    end
+
+    let parser =
+      Ppx_uri_parsing_lib.Derived_parser.to_parser
+        Ppx_uri_parsing_lib.parser
+        ~parse_from:
+          (Ppx_uri_parsing_lib.Parse_from.Default Ppx_uri_parsing_lib.Tiebreaker.Path)
+        ~namespace:[]
+    ;;
+
+    let _ = parser
+  end [@@ocaml.doc "@inline"]
+
+  [@@@ppxlib.inline.end]
+end
+
+module%test [@name "Subproducts"] _ = struct
+  type t =
+    { a : int
+    ; pair : (int * string[@typed_fields.subproduct])
+    }
+  [@@deriving typed_fields] [@@deriving_inline uri_parsing]
+
+  include struct
+    [@@@ocaml.warning "-60"]
+
+    let _ = fun (_ : t) -> ()
+
+    module Ppx_uri_parsing_lib = struct
+      include Ppx_uri_parsing_lib
+
+      let parser : (_, _) Derived_parser.t =
+        fun ~parse_from ~namespace ->
+        let module Module_private_for_ppx_uri_parsing = struct
+          module Typed_field = Typed_field.Shallow
+
+          let parse_from =
+            match parse_from with
+            | Parse_from.Default _ -> Parse_from.Default Tiebreaker.Query
+            | _ -> parse_from
+          ;;
+
+          let _ = parse_from
+
+          let parser_for_field
+            : type field_argument_type.
+              field_argument_type Typed_field.t @ local
+              -> field_argument_type Uri_parsing.Parser.t
+            = function
+            | A -> Derived_parser.to_parser parser_for_int ~parse_from ~namespace:[ "a" ]
+            | Pair T ->
+              Derived_parser.to_parser
+                (((parser_for_tuple2 : (_, 'kind__015_) Derived_parser.t -> _)
+                    ((parser_for_int
+                     : (_, 'kind__015_) Derived_parser.t)
+                     [@error_message
+                       "Hint: Some parsers (e.g. for options and lists) are only \
+                        compatible with value parsers (e.g. for ints, bools, or sexpable \
+                        values). Think about the URI you want in the end, and try \
+                        constructing your type to match that."])
+                  : (_, 'kind__016_) Derived_parser.t -> _)
+                   ((parser_for_string
+                    : (_, 'kind__016_) Derived_parser.t)
+                    [@error_message
+                      "Hint: Some parsers (e.g. for options and lists) are only \
+                       compatible with value parsers (e.g. for ints, bools, or sexpable \
+                       values). Think about the URI you want in the end, and try \
+                       constructing your type to match that."]))
+                ~parse_from
+                ~namespace:[ "pair" ]
+          ;;
+
+          let _ = parser_for_field
+
+          module Path_order = Uri_parsing.Path_order (Typed_field)
+
+          let path_order = Path_order.T [ A; Pair T ]
+          let _ = path_order
+        end
+        in
+        Parser_with_kind.Parser
+          (Uri_parsing.Parser.Record.make
+             ~namespace
+             (module Module_private_for_ppx_uri_parsing))
+      ;;
+
+      let _ = parser
+    end
+
+    let parser =
+      Ppx_uri_parsing_lib.Derived_parser.to_parser
+        Ppx_uri_parsing_lib.parser
+        ~parse_from:
+          (Ppx_uri_parsing_lib.Parse_from.Default Ppx_uri_parsing_lib.Tiebreaker.Path)
+        ~namespace:[]
+    ;;
+
+    let _ = parser
+  end [@@ocaml.doc "@inline"]
+
+  [@@@ppxlib.inline.end]
+end
+
+module%test [@name "Subvariants"] _ = struct
+  type t =
+    | Plain of int
+    | Nested of Simple_variant.t [@typed_variants.subvariant]
+  [@@deriving typed_variants] [@@deriving_inline uri_parsing]
+
+  include struct
+    [@@@ocaml.warning "-60"]
+
+    let _ = fun (_ : t) -> ()
+
+    module Ppx_uri_parsing_lib = struct
+      include Ppx_uri_parsing_lib
+
+      let parser : (_, _) Derived_parser.t =
+        fun ~parse_from ~namespace ->
+        let module Module_private_for_ppx_uri_parsing = struct
+          module Typed_variant_anonymous_records = struct end
+          module Typed_variant = Typed_variant.Shallow
+
+          let parse_from =
+            match parse_from with
+            | Parse_from.Default _ -> Parse_from.Default Tiebreaker.Path
+            | _ -> parse_from
+          ;;
+
+          let _ = parse_from
+
+          let parser_for_variant
+            : type variant_argument_type.
+              variant_argument_type Typed_variant.t @ local
+              -> variant_argument_type Uri_parsing.Parser.t
+            = function
+            | Plain ->
+              Uri_parsing.Parser.with_prefix
+                [ "plain" ]
+                (Derived_parser.to_parser parser_for_int ~parse_from ~namespace:[])
+            | Nested T ->
+              Uri_parsing.Parser.with_prefix
+                [ "nested" ]
+                (Derived_parser.to_parser
+                   Simple_variant.Ppx_uri_parsing_lib.parser
+                   ~parse_from
+                   ~namespace:[])
+          ;;
+
+          let _ = parser_for_variant
+        end
+        in
+        Parser_with_kind.Parser
+          (Uri_parsing.Parser.Variant.make
              ~namespace
              (module Module_private_for_ppx_uri_parsing))
       ;;

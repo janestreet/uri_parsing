@@ -115,7 +115,7 @@ module Components : sig
     (** "?foo=1&bar=2" -> String.Map.of_alist_exn ["foo", ["1"]; "bar", ["2"]] *)
     ; fragment : string option
     }
-  [@@deriving sexp, equal]
+  [@@deriving sexp, equal ~localize]
 
   val encode_path : string list -> string
 

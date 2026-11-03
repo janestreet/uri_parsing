@@ -194,7 +194,7 @@ type t = { foo : (int[@uri_parsing.custom_parser parser_for_string]) }
 [%%expect
   {|
 Line 1, characters 49-66:
-Error: This expression has type
+Error: The value parser_for_string has type
          (string, [ `Value_parser ]) Derived_parser.t =
            parse_from:Parse_from.t ->
            namespace:string list ->
@@ -214,7 +214,7 @@ type t = Foo of (int[@uri_parsing.custom_parser parser_for_string])
 [%%expect
   {|
 Line 1, characters 48-65:
-Error: This expression has type
+Error: The value parser_for_string has type
          (string, [ `Value_parser ]) Derived_parser.t =
            parse_from:Parse_from.t ->
            namespace:string list ->
@@ -246,7 +246,7 @@ type t = (int[@uri_parsing.custom_parser parser_for_string]) * int
 [%%expect
   {|
 Line 1, characters 41-58:
-Error: This expression has type
+Error: The value parser_for_string has type
          (string, [ `Value_parser ]) Derived_parser.t =
            parse_from:Parse_from.t ->
            namespace:string list ->
@@ -277,7 +277,7 @@ end
 [%%expect
   {|
 Line 4, characters 2-95:
-Error: This expression has type 'a option/2
+Error: This constructor has type 'a option/2
        but an expression was expected of type result
        File "uri_parsing_errors.mlt", line 2, characters 2-46:
          Definition of type option/1
@@ -292,13 +292,12 @@ type t = The_brown_fox of { jumps_over : string }
   {|
 Line 2, characters 52-61:
 Error: ("Capitalization.of_string: invalid capitalization string" (s invalid)
-  (can_be
-    (PascalCase camelCase snake_case Capitalized_snake_case Pascal_Snake_Case
-      SCREAMING_SNAKE_CASE aLtErNaTiNg_sNaKe_cAsE kebab-case
-      Capitalized-kebab-case Pascal-Kebab-Case SCREAMING-KEBAB-CASE
-      aLtErNaTiNg-kEbAb-cAsE "Sentence case" "Title Case"
-      "lower sentence case" "UPPER SENTENCE CASE"
-      "aLtErNaTiNg sEnTeNcE CaSe")))
+ (can_be
+  (PascalCase camelCase snake_case Capitalized_snake_case Pascal_Snake_Case
+   SCREAMING_SNAKE_CASE aLtErNaTiNg_sNaKe_cAsE kebab-case
+   Capitalized-kebab-case Pascal-Kebab-Case SCREAMING-KEBAB-CASE
+   aLtErNaTiNg-kEbAb-cAsE "Sentence case" "Title Case" "lower sentence case"
+   "UPPER SENTENCE CASE" "aLtErNaTiNg sEnTeNcE CaSe")))
 |}]
 
 (* Type parameters *)
@@ -319,7 +318,9 @@ type ('a, 'b, 'c, 'd, 'e, 'f) t = Foo of 'a [@@deriving typed_variants, uri_pars
   {|
 Line 1, characters 0-84:
 Error: Unbound module Typed_variants_lib.S_of_S6
-Hint: Did you mean S_of_S1, S_of_S2, S_of_S3, S_of_S4 or S_of_S5?
+Hint:    Did you mean Typed_variants_lib.S_of_S1, Typed_variants_lib.S_of_S2,
+Typed_variants_lib.S_of_S3,
+Typed_variants_lib.S_of_S4 or Typed_variants_lib.S_of_S5?
 |}]
 
 (* We can consider automatically generating these cases at this point... *)
@@ -329,7 +330,7 @@ type t = int * int * int * int * int * int * int * int [@@deriving uri_parsing]
   {|
 Line 1, characters 9-54:
 Error: Unbound value parser_for_tuple8
-Hint: Did you mean parser_for_tuple2, parser_for_tuple3, parser_for_tuple4,
+Hint:   Did you mean parser_for_tuple2, parser_for_tuple3, parser_for_tuple4,
 parser_for_tuple5, parser_for_tuple6 or parser_for_tuple7?
 |}]
 
@@ -352,7 +353,7 @@ type t = Parser.t Value_parser_input.t [@@deriving uri_parsing]
 [%%expect
   {|
 Line 1, characters 9-17:
-Error: This expression has type
+Error: The value Parser.Ppx_uri_parsing_lib.parser has type
          (Parser.t, [ `Parser ]) Derived_parser.t =
            parse_from:Parse_from.t ->
            namespace:string list ->
@@ -370,7 +371,7 @@ type t = Parser.t option [@@deriving uri_parsing]
 [%%expect
   {|
 Line 1, characters 9-17:
-Error: This expression has type
+Error: The value Parser.Ppx_uri_parsing_lib.parser has type
          (Parser.t, [ `Parser ]) Derived_parser.t =
            parse_from:Parse_from.t ->
            namespace:string list ->
